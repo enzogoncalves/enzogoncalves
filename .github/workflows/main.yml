@@ -2,14 +2,39 @@ name: Generate Datas
 
 on:
   schedule: # execute every 12 hours
-    - cron: "* */12 * * *"
+    - cron: "0 */12 * * *"
   workflow_dispatch:
+  push: # update right away when this file changes on main
+    branches: [main]
+    paths: [.github/workflows/main.yml]
+
+permissions:
+  contents: write
 
 jobs:
   build:
     name: Jobs to update datas
     runs-on: ubuntu-latest
     steps:
+      # Cards shown in the README. Must run before the snake step, which creates dist/ as root
+      - name: Generate stats card
+        uses: stats-organization/github-readme-stats-action@e867442cca6115477f84d4b8c37dc6f340df6dbe # v2.1.1
+        with:
+          card: stats
+          options: username=enzogoncalves&include_all_commits=true&hide=issues&show_icons=true&icon_color=39b881&title_color=04AFB8&text_color=fafafa&bg_color=0D0D0D&border_radius=8&border_color=000000
+          path: dist/stats.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_error: "true"
+
+      - name: Generate top languages card
+        uses: stats-organization/github-readme-stats-action@e867442cca6115477f84d4b8c37dc6f340df6dbe # v2.1.1
+        with:
+          card: top-langs
+          options: username=enzogoncalves&layout=compact&title_color=04AFB8&text_color=fafafa&bg_color=0D0D0D&border_radius=8&border_color=000000
+          path: dist/top-langs.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_error: "true"
+
       # Snake Animation
       - uses: Platane/snk@master
         id: snake-gif
@@ -18,6 +43,7 @@ jobs:
           svg_out_path: dist/github-contribution-grid-snake.svg
 
       - uses: crazy-max/ghaction-github-pages@v2.1.3
+        if: github.ref == 'refs/heads/main'
         with:
           target_branch: output
           build_dir: dist
